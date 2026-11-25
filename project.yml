@@ -1,0 +1,39 @@
+name: WowWidgets
+options:
+  bundleIdPrefix: com.rablabs
+  deploymentTarget:
+    macOS: "13.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    # Ad-hoc signing by default so it builds with zero team/profile config.
+    # To use your own identity: set DEVELOPMENT_TEAM and CODE_SIGN_IDENTITY (see README).
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGNING_ALLOWED: YES
+    DEVELOPMENT_TEAM: ""
+targets:
+  WowWidgets:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: "Wow Widgets"
+        LSUIElement: true
+        LSMinimumSystemVersion: "13.0"
+        NSHumanReadableCopyright: "MIT License"
+        NSAppleEventsUsageDescription: "Wow Widgets uses AppleScript for the Dark Mode toggle and the audio controls."
+        NSDesktopFolderUsageDescription: "Wow Widgets can list files in the Desktop folder for the Screenshots and Files widgets."
+        NSDocumentsFolderUsageDescription: "Wow Widgets can list files in the Documents folder for the Files widget."
+        NSDownloadsFolderUsageDescription: "Wow Widgets lists your recent downloads."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rablabs.wow-widgets
+        PRODUCT_NAME: WowWidgets
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_HARDENED_RUNTIME: NO

@@ -1,0 +1,10 @@
+.DS_Store
+build/
+DerivedData/
+*.xcodeproj/
+Generated/
+xcuserdata/
+*.xcuserstate
+.build/
+*.dmg
+*.zip
