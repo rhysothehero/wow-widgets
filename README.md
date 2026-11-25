@@ -3,7 +3,7 @@
 A menu-bar-only macOS app that floats a row of small widgets above everything, on one screen you choose.
 SwiftUI + AppKit, macOS 13+, no dependencies, no accounts, no network services of its own.
 
-![screenshot](docs/screenshot.png) <!-- TODO: add a screenshot -->
+![Wow Widgets dock](docs/screenshot.png)
 
 ## Widgets
 
