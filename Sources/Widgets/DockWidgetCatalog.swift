@@ -21,6 +21,7 @@ enum DockWidgetCatalog {
     case "emoji": return "Emoji"
     case "internet": return "Internet speed"
     case "bambu": return "Bambu printer"
+    case "disk": return "Drive space"
     default: return id
     }
   }
@@ -45,6 +46,7 @@ enum DockWidgetCatalog {
     case "emoji": EmojiDockWidget()
     case "internet": InternetDockWidget()
     case "bambu": BambuDockWidget()
+    case "disk": DrivesDockWidget()
     default: EmptyView()
     }
   }

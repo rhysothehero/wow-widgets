@@ -9,7 +9,7 @@ extension View {
 }
 
 enum SettingsTab: Hashable {
-  case widgets, clocks, shortcuts, timers, printer
+  case widgets, clocks, shortcuts, timers, drives, printer
 }
 
 final class SettingsRouter: ObservableObject {
@@ -65,6 +65,7 @@ struct SettingsView: View {
       ClocksSettings(coordinator: coordinator).tabItem { Text("Clocks") }.tag(SettingsTab.clocks)
       ShortcutsSettings(coordinator: coordinator).tabItem { Text("Shortcuts") }.tag(SettingsTab.shortcuts)
       TimersSettings(coordinator: coordinator).tabItem { Text("Timers") }.tag(SettingsTab.timers)
+      DrivesSettings(coordinator: coordinator).tabItem { Text("Drives") }.tag(SettingsTab.drives)
       BambuSetupForm().frame(maxHeight: .infinity, alignment: .top).tabItem { Text("Printer") }.tag(SettingsTab.printer)
     }
     .padding(16)
@@ -228,6 +229,43 @@ private struct ShortcutsSettings: View {
   private func addLink() {
     linkError = !bookmarks.add(link)
     if !linkError { link = "" }
+  }
+}
+
+private struct DrivesSettings: View {
+  @ObservedObject var coordinator: DockCoordinator
+  @StateObject private var model = DrivesDockModel()
+
+  var body: some View {
+    let saved = UserDefaults.standard.stringArray(forKey: DrivesLogic.watchedKey)
+    let watched = DrivesLogic.watched(saved: saved, connected: model.connected)
+    // Chosen drives stay listed while unplugged, so they can be unticked.
+    let names = model.connected + watched.filter { !model.connected.contains($0) }
+    VStack(alignment: .leading, spacing: 10) {
+      ShowInDock(coordinator: coordinator, id: "disk")
+      Text("The internal disk always shows. Choose up to \(DrivesLogic.maxExternal) other drives; a chosen drive shows in red when it isn't connected.")
+        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      List {
+        if names.isEmpty { Text("No external drives connected.").foregroundStyle(.secondary) }
+        ForEach(names, id: \.self) { name in
+          HStack {
+            Toggle(name, isOn: Binding(
+              get: { watched.contains(name) },
+              set: { on in
+                let next = on ? watched + [name] : watched.filter { $0 != name }
+                UserDefaults.standard.set(next, forKey: DrivesLogic.watchedKey)
+                model.refresh()
+              }))
+              .disabled(!watched.contains(name) && watched.count >= DrivesLogic.maxExternal)
+            Spacer()
+            if !model.connected.contains(name) { Text("Not connected").font(.caption).foregroundStyle(.secondary) }
+          }
+        }
+      }
+    }
+    .padding(8)
+    .onAppear { model.start() }
+    .onDisappear { model.stop() }
   }
 }
 

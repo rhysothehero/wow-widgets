@@ -9,7 +9,7 @@ SwiftUI + AppKit, macOS 13+, no dependencies, no accounts, no cloud services of 
 
 Pomodoro, drink-water reminder, todos, world clocks, quick notes, system stats, quick toggles (dark mode, keep awake),
 audio controls, screenshots, colour picker, unit converter, apps and folders, bookmarks, files and downloads, emoji,
-internet speed, Bambu printer progress. A handful are on the first time you run it; switch the rest on from the menu-bar item (**Widgets**).
+internet speed, Bambu printer progress, drive space. A handful are on the first time you run it; switch the rest on from the menu-bar item (**Widgets**).
 
 - **Rearrange:** press and hold any card, then drag cards into a new order.
 - **Position:** bottom centre, top left or top right of the chosen screen (menu bar -> **Position**). The dock lifts itself
@@ -18,7 +18,7 @@ internet speed, Bambu printer progress. A handful are on the first time you run 
   the primary one, and remembers it by display UUID. **Reset position (pin this screen)** pins whichever screen the cursor is
   on. A pinned screen that is unplugged is ignored (not forgotten) and wins again when it returns.
 - **Settings:** menu bar -> **Settings…** (or right-click a card): which widgets show and in what order, clocks (up to
-  five, any time zone), app, folder and web shortcuts, which quick toggles, timer lengths, the water goal and the printer.
+  five, any time zone), app, folder and web shortcuts, which quick toggles, timer lengths, the water goal, drives and the printer.
 - **Quit** from the menu-bar item.
 
 ## Build and run
@@ -63,6 +63,12 @@ Turn it on under **Widgets**, then press **Set up** (Settings -> Printer) and en
 (the serial and code can be imported from Bambu Studio). It only reads status and never sends print commands.
 The printer's certificate is remembered on first connection; save the setup again if the printer's identity changes.
 Give the printer a fixed IP in your router so the address stays valid.
+
+## Drive space
+
+Free space on the internal disk and up to two external drives, in Finder's decimal units. The bar turns amber then red as
+a drive fills up (internal: under 30 GB, then 12 GB; external: under 25 GB, then 10 GB). A drive you tick under
+Settings -> Drives stays on the card, in red, while it is disconnected. Click a row to open the drive.
 
 ## Where things are stored
 
