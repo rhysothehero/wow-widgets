@@ -56,9 +56,26 @@ final class BookmarksDockModel: ObservableObject {
   @Published private(set) var items: [BookmarksDockItem] = []
   @Published var note: String?
 
-  init() {
-    if let data = UserDefaults.standard.data(forKey: Self.key),
-       let list = try? JSONDecoder().decode([BookmarksDockItem].self, from: data) { items = list }
+  init() { reload() }
+
+  /// Picks up changes made in Settings (or by another card).
+  func reload() {
+    let saved = UserDefaults.standard.data(forKey: Self.key)
+      .flatMap { try? JSONDecoder().decode([BookmarksDockItem].self, from: $0) } ?? []
+    if saved != items { items = saved }
+  }
+
+  /// Adds a typed link. False if it isn't a web address.
+  func add(_ text: String) -> Bool {
+    guard let url = BookmarksDockLogic.parseURL(text) else { return false }
+    items = BookmarksDockLogic.adding(url, to: items)
+    save()
+    return true
+  }
+
+  func move(from: IndexSet, to: Int) {
+    items.move(fromOffsets: from, toOffset: to)
+    save()
   }
 
   private func save() {
@@ -117,7 +134,11 @@ struct BookmarksDockWidget: View {
         .frame(height: 46)
       }
     }
-    .contextMenu { Button("Add link from clipboard") { model.addFromClipboard() } }
+    .contextMenu {
+      Button("Add link from clipboard") { model.addFromClipboard() }
+      Button("Edit bookmarks…") { SettingsWindow.show(.shortcuts) }
+    }
+    .onDefaultsChange { model.reload() }
   }
 }
 

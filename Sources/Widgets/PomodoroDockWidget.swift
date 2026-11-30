@@ -6,12 +6,17 @@ import SwiftUI
 enum PomodoroPhase: String {
   case focus, shortBreak, longBreak
 
-  var duration: TimeInterval {
+  var defaultMinutes: Int {
     switch self {
-    case .focus: return 25 * 60
-    case .shortBreak: return 5 * 60
-    case .longBreak: return 15 * 60
+    case .focus: return 25
+    case .shortBreak: return 5
+    case .longBreak: return 15
     }
+  }
+  var minutesKey: String { "wowwidgets.pomodoro.minutes.\(rawValue)" }
+  var duration: TimeInterval {
+    let saved = UserDefaults.standard.integer(forKey: minutesKey)
+    return TimeInterval(saved > 0 ? min(saved, 180) : defaultMinutes) * 60
   }
   var label: String {
     switch self {
@@ -59,6 +64,7 @@ final class PomodoroDockModel: ObservableObject {
   @Published private(set) var remaining: TimeInterval
 
   private var endDate: Date?
+  private var knownDuration: TimeInterval = 0
   private var timer: Timer?
   private let defaults: UserDefaults
   private static let p = "wowwidgets.pomodoro."
@@ -78,6 +84,18 @@ final class PomodoroDockModel: ObservableObject {
       running = false
       remaining = min(ph.duration, max(0, paused ?? ph.duration))
     }
+    knownDuration = ph.duration
+  }
+
+  /// A length changed in Settings. An untouched timer takes the new length; a running one keeps its end time.
+  func reloadDuration() {
+    let new = phase.duration
+    guard new != knownDuration else { return }
+    let untouched = abs(remaining - knownDuration) < 0.5
+    knownDuration = new
+    guard !running else { return }
+    remaining = untouched ? new : min(remaining, new)
+    persist()
   }
 
   func appear() {
@@ -122,6 +140,7 @@ final class PomodoroDockModel: ObservableObject {
   private func advance(chime: Bool, autoStart: Bool) {
     let n = PomodoroSchedule.next(after: phase, completed: completed)
     phase = n.phase
+    knownDuration = n.phase.duration
     completed = n.completed
     remaining = n.phase.duration
     endDate = nil
@@ -200,6 +219,8 @@ struct PomodoroDockWidget: View {
         .animation(.easeOut(duration: 0.2), value: model.completed)
       }
     }
+    .contextMenu { Button("Timer lengths…") { SettingsWindow.show(.timers) } }
+    .onDefaultsChange { model.reloadDuration() }
     .onAppear { model.appear() }
     .onDisappear { model.disappear() }
     .accessibilityElement(children: .contain)

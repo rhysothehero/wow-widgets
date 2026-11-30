@@ -25,18 +25,44 @@ enum ClocksMath {
     ClocksZone(id: "auckland", city: "Auckland", tzID: "Pacific/Auckland"),
   ]
   static let defaultIDs = ["london", "newyork", "tokyo"]
+  static let key = "wowwidgets.clocks.zones"
+  static let maxClocks = 5
 
-  static func zone(id: String) -> ClocksZone? { zones.first { $0.id == id } }
+  /// A preset id ("london") or any time zone identifier ("Europe/Madrid").
+  static func zone(id: String) -> ClocksZone? {
+    if let preset = zones.first(where: { $0.id == id }) { return preset }
+    guard TimeZone(identifier: id) != nil else { return nil }
+    return ClocksZone(id: id, city: cityName(id), tzID: id)
+  }
 
-  /// Next zone id in the list after `id`.
-  static func cycle(_ id: String) -> String {
-    guard let i = zones.firstIndex(where: { $0.id == id }) else { return zones[0].id }
-    return zones[(i + 1) % zones.count].id
+  static func cityName(_ tzID: String) -> String {
+    (tzID.split(separator: "/").last.map(String.init) ?? tzID).replacingOccurrences(of: "_", with: " ")
+  }
+
+  /// The id to store for a time zone: the preset's if there is one, so a city can't be added twice.
+  static func id(forTimeZone tzID: String) -> String { zones.first { $0.tzID == tzID }?.id ?? tzID }
+
+  /// Time zones whose name matches `query`, leaving out ones already shown.
+  static func search(_ query: String, excluding shown: [String], limit: Int = 40) -> [ClocksZone] {
+    let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+    guard !q.isEmpty else { return [] }
+    let all = zones.map(\.tzID) + TimeZone.knownTimeZoneIdentifiers
+    var seen = Set(shown)
+    var found: [ClocksZone] = []
+    for tz in all {
+      let id = id(forTimeZone: tz)
+      guard let z = zone(id: id), !seen.contains(id),
+            "\(z.city) \(z.tzID.replacingOccurrences(of: "_", with: " "))".lowercased().contains(q) else { continue }
+      seen.insert(id)
+      found.append(z)
+      if found.count == limit { break }
+    }
+    return found
   }
 
   static func parseIDs(_ raw: String?) -> [String] {
     let ids = (raw ?? "").split(separator: ",").map(String.init).filter { zone(id: $0) != nil }
-    return ids.count == 3 ? ids : defaultIDs
+    return ids.isEmpty ? defaultIDs : Array(ids.prefix(maxClocks))
   }
 
   static func time(_ date: Date, in tz: TimeZone) -> String {
@@ -67,38 +93,22 @@ enum ClocksMath {
 // MARK: - View
 
 struct ClocksDockWidget: View {
-  @State private var ids: [String]
-  private static let key = "wowwidgets.clocks.zones"
-
-  init() {
-    _ids = State(initialValue: ClocksMath.parseIDs(UserDefaults.standard.string(forKey: Self.key)))
-  }
+  @AppStorage(ClocksMath.key) private var raw = ""
 
   var body: some View {
-    DockCard(width: .large, title: "World clocks", symbol: "globe") {
+    let ids = ClocksMath.parseIDs(raw)
+    DockCard(width: ids.count <= 3 ? .large : .custom(52 + CGFloat(ids.count) * 80), title: "World clocks", symbol: "globe") {
       TimelineView(.periodic(from: Date(), by: 5)) { ctx in
         HStack(spacing: 8) {
-          ForEach(Array(ids.enumerated()), id: \.offset) { idx, id in
+          ForEach(ids, id: \.self) { id in
             if let z = ClocksMath.zone(id: id) {
-              ClocksCell(zone: z, date: ctx.date) { cycle(idx) }
+              ClocksCell(zone: z, date: ctx.date) { SettingsWindow.show(.clocks) }
             }
           }
         }
       }
     }
-  }
-
-  private func cycle(_ idx: Int) {
-    var next = ids
-    var candidate = ClocksMath.cycle(next[idx])
-    // Skip zones already shown in another slot.
-    var guardCount = 0
-    while next.contains(candidate) && guardCount < ClocksMath.zones.count {
-      candidate = ClocksMath.cycle(candidate); guardCount += 1
-    }
-    next[idx] = candidate
-    withAnimation(.easeOut(duration: 0.2)) { ids = next }
-    UserDefaults.standard.set(next.joined(separator: ","), forKey: Self.key)
+    .contextMenu { Button("Choose clocks…") { SettingsWindow.show(.clocks) } }
   }
 }
 
@@ -129,7 +139,7 @@ private struct ClocksCell: View {
     }
     .buttonStyle(.plain)
     .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
-    .help("Click to change city")
-    .accessibilityLabel("\(zone.city), \(ClocksMath.time(date, in: tz)), \(ClocksMath.offsetLabel(tz, vs: .current, at: date)). Click to change city.")
+    .help("Click to choose clocks")
+    .accessibilityLabel("\(zone.city), \(ClocksMath.time(date, in: tz)), \(ClocksMath.offsetLabel(tz, vs: .current, at: date)). Click to choose clocks.")
   }
 }

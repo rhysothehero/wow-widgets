@@ -28,6 +28,7 @@ enum DockPlacement {
 
 final class DockWindowController: NSWindowController {
   private var dockPrefsObserver: NSObjectProtocol?
+  private var defaultsObserver: NSObjectProtocol?
   private let coordinator: DockCoordinator
   private var cancellable: AnyCancellable?
   private var resizeWorkItem: DispatchWorkItem?
@@ -65,6 +66,10 @@ final class DockWindowController: NSWindowController {
     // frame on every single one.
     // The Dock's auto-hide / size / position changed in System Settings: re-place now.
     dockPrefsObserver = DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.dock.prefchanged"), object: nil, queue: .main) { [weak self] _ in
+      self?.scheduleResize()
+    }
+    // A widget setting (say, a fourth clock) can change a card's width.
+    defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
       self?.scheduleResize()
     }
     cancellable = coordinator.objectWillChange

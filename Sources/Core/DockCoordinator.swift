@@ -46,5 +46,15 @@ final class DockCoordinator: ObservableObject {
     save(c)
   }
 
+  /// Reordering in Settings, which lists every widget, on or off.
+  func moveWidgets(from: IndexSet, to: Int) {
+    var c = config
+    let moving = from.map { c.widgets[$0] }
+    let insert = to - from.filter { $0 < to }.count
+    for i in from.reversed() { c.widgets.remove(at: i) }
+    c.widgets.insert(contentsOf: moving, at: insert)
+    save(c)
+  }
+
   var enabledDockTileIDs: [String] { config.widgets.filter(\.enabled).map(\.id) }
 }

@@ -34,11 +34,13 @@ enum DockCardWidth {
   case small   // square, glanceable number / icon
   case medium  // number + detail line, or a short list
   case large   // lists, grids
+  case custom(CGFloat)
   var points: CGFloat {
     switch self {
     case .small: return 100
     case .medium: return 196
     case .large: return 292
+    case .custom(let w): return w
     }
   }
 }

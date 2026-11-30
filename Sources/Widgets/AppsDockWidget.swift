@@ -38,9 +38,22 @@ final class AppsDockModel: ObservableObject {
   @Published var pins: [String]
   private var tokens: [NSObjectProtocol] = []
 
-  init() {
-    let d = UserDefaults.standard
-    if let saved = d.stringArray(forKey: AppsLogic.key) { pins = saved } else { pins = AppsLogic.defaultPins() }
+  init() { pins = Self.savedPins() }
+
+  private static func savedPins() -> [String] {
+    UserDefaults.standard.stringArray(forKey: AppsLogic.key) ?? AppsLogic.defaultPins()
+  }
+
+  /// Picks up changes made in Settings (or by another card).
+  func reloadPins() {
+    let saved = Self.savedPins()
+    if saved != pins { pins = saved }
+  }
+
+  func movePins(from: IndexSet, to: Int) {
+    var next = pins
+    next.move(fromOffsets: from, toOffset: to)
+    setPins(next)
   }
 
   func start() {
@@ -79,12 +92,17 @@ final class AppsDockModel: ObservableObject {
     let p = NSOpenPanel()
     p.canChooseFiles = true
     p.canChooseDirectories = true
-    p.allowsMultipleSelection = false
+    p.allowsMultipleSelection = true
     p.directoryURL = URL(fileURLWithPath: "/Applications")
     p.prompt = "Pin"
+    NSApp.activate(ignoringOtherApps: true)
     p.begin { [weak self] r in
-      guard r == .OK, let url = p.url else { return }
-      Task { @MainActor in self?.setPins(AppsLogic.adding(url.path, to: self?.pins ?? [])) }
+      guard r == .OK else { return }
+      let paths = p.urls.map(\.path)
+      Task { @MainActor in
+        guard let self else { return }
+        self.setPins(paths.reduce(self.pins) { AppsLogic.adding($1, to: $0) })
+      }
     }
   }
 
@@ -110,9 +128,16 @@ struct AppsDockWidget: View {
         }
         .frame(height: 24)
         HStack(spacing: 6) {
-          ForEach(model.pins, id: \.self) { path in
-            AppsDockIcon(icon: NSWorkspace.shared.icon(forFile: path), name: ((path as NSString).lastPathComponent as NSString).deletingPathExtension, dot: false, small: true) { model.open(path) }
-              .contextMenu { Button("Unpin") { model.unpin(path) } }
+          ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+              ForEach(model.pins, id: \.self) { path in
+                AppsDockIcon(icon: NSWorkspace.shared.icon(forFile: path), name: ((path as NSString).lastPathComponent as NSString).deletingPathExtension, dot: false, small: true) { model.open(path) }
+                  .contextMenu {
+                    Button("Unpin") { model.unpin(path) }
+                    Button("Edit shortcuts…") { SettingsWindow.show(.shortcuts) }
+                  }
+              }
+            }
           }
           Spacer(minLength: 0)
           DockIconButton(symbol: "plus", size: 20, help: "Pin an app or folder") { model.addPin() }
@@ -121,6 +146,8 @@ struct AppsDockWidget: View {
         .frame(height: 20)
       }
     }
+    .contextMenu { Button("Edit shortcuts…") { SettingsWindow.show(.shortcuts) } }
+    .onDefaultsChange { model.reloadPins() }
     .onAppear { model.start() }
     .onDisappear { model.stop() }
   }

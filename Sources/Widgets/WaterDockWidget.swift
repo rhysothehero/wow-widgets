@@ -52,6 +52,13 @@ final class WaterDockModel: ObservableObject {
   func add() { rollover(); count = WaterMath.clamp(count + 1); save() }
   func undo() { rollover(); count = WaterMath.clamp(count - 1); save() }
 
+  static let goalKey = p + "goal"
+
+  func reloadGoal() {
+    let g = defaults.integer(forKey: Self.goalKey)
+    if g > 0, g != goal { goal = min(30, g) }
+  }
+
   func setGoal(_ g: Int) {
     goal = min(30, max(1, g))
     defaults.set(goal, forKey: Self.p + "goal")
@@ -95,6 +102,7 @@ struct WaterDockWidget: View {
       }
       .animation(.easeOut(duration: 0.2), value: model.count)
     }
+    .onDefaultsChange { model.reloadGoal() }
     .onAppear { model.appear() }
     .onDisappear { model.disappear() }
     .accessibilityElement(children: .contain)

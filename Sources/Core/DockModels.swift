@@ -2,7 +2,7 @@ import Foundation
 
 /// Widget ids, in default display order.
 enum DockWidgetID {
-  static let known: [String] = ["pomodoro", "water", "todos", "clocks", "notes", "sysstats", "toggles", "audio", "screenshots", "colorpicker", "converter", "apps", "bookmarks", "downloads", "emoji", "internet"]
+  static let known: [String] = ["pomodoro", "water", "todos", "clocks", "notes", "sysstats", "toggles", "audio", "screenshots", "colorpicker", "converter", "apps", "bookmarks", "downloads", "emoji", "internet", "bambu"]
   /// Enabled the first time the app runs; the rest are off until switched on from the menu-bar item.
   static let defaultOn: Set<String> = ["pomodoro", "todos", "clocks", "sysstats", "toggles", "audio"]
 }

@@ -31,6 +31,7 @@ targets:
         NSDesktopFolderUsageDescription: "Wow Widgets can list files in the Desktop folder for the Screenshots and Files widgets."
         NSDocumentsFolderUsageDescription: "Wow Widgets can list files in the Documents folder for the Files widget."
         NSDownloadsFolderUsageDescription: "Wow Widgets lists your recent downloads."
+        NSLocalNetworkUsageDescription: "Wow Widgets reads print progress from your Bambu printer on your network."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rablabs.wow-widgets

@@ -40,6 +40,7 @@ struct DockView: View {
         .help("Drag to rearrange")
     } else {
       tile(for: id)
+        .contextMenu { Button("Settings…") { SettingsWindow.show(.widgets) } }
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.7).onEnded { _ in beginArranging() })
     }
   }

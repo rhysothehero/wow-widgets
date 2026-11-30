@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     AppLog.log("wow-widgets launched")
+    SettingsWindow.coordinator = coordinator
     let controller = DockWindowController(coordinator: coordinator)
     dock = controller
     coordinator.onConfigChanged = { [weak controller] in controller?.applyVisibility() }
@@ -76,10 +77,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     menu.addItem(reset)
 
     menu.addItem(.separator())
+    let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+    settings.target = self
+    menu.addItem(settings)
     let quit = NSMenuItem(title: "Quit Wow Widgets", action: #selector(quit), keyEquivalent: "q")
     quit.target = self
     menu.addItem(quit)
   }
+
+  @objc private func openSettings() { SettingsWindow.show(.widgets) }
 
   @objc private func toggleVisible() { coordinator.setVisible(!coordinator.config.visible) }
 

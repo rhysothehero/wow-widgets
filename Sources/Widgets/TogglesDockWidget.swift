@@ -25,6 +25,13 @@ enum TogglesParse {
 enum TogglesKind: String, CaseIterable, Identifiable {
   case dark, awake, icons, hidden
   var id: String { rawValue }
+  static let shownKey = "wowwidgets.toggles.shown"
+  /// The chosen toggles in their usual order; all of them if nothing valid is saved.
+  static func shown(_ raw: String) -> [TogglesKind] {
+    let chosen = Set(raw.split(separator: ",").map(String.init))
+    let list = allCases.filter { chosen.contains($0.rawValue) }
+    return list.isEmpty ? allCases : list
+  }
   var label: String { switch self { case .dark: return "Dark"; case .awake: return "Awake"; case .icons: return "Icons"; case .hidden: return "Hidden" } }
   var symbolOn: String {
     switch self { case .dark: return "moon.fill"; case .awake: return "cup.and.saucer.fill"; case .icons: return "eye.slash.fill"; case .hidden: return "eye.fill" }
@@ -159,18 +166,23 @@ final class TogglesDockModel: ObservableObject {
 
 struct TogglesDockWidget: View {
   @StateObject private var model = TogglesDockModel()
+  @AppStorage(TogglesKind.shownKey) private var shownRaw = ""
 
   var body: some View {
+    let kinds = TogglesKind.shown(shownRaw)
+    let spread = kinds.count == TogglesKind.allCases.count
     DockCard(width: .medium, title: "Toggles", symbol: "switch.2") {
-      HStack(spacing: 0) {
-        ForEach(TogglesKind.allCases) { k in
+      HStack(spacing: spread ? 0 : 12) {
+        ForEach(kinds) { k in
           TogglesButton(kind: k, on: model.isOn(k), busy: model.busy.contains(k)) { model.toggle(k) }
-          if k != TogglesKind.allCases.last { Spacer(minLength: 0) }
+          if spread && k != kinds.last { Spacer(minLength: 0) }
         }
+        if !spread { Spacer(minLength: 0) }
       }
       .padding(.horizontal, 2)
     }
     .help(model.note ?? "")
+    .contextMenu { Button("Choose toggles…") { SettingsWindow.show(.shortcuts) } }
     .onAppear { model.refresh() }
     .onDisappear { model.stopAll() }
   }
